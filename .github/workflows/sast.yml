@@ -1,0 +1,43 @@
+name: SAST Vulnerability Test
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  sast-scan:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Semgrep
+        run: pip install semgrep
+
+      - name: Run SAST scan
+        run: |
+          semgrep \
+          --config https://raw.githubusercontent.com/abisheikMagesh/gh-sast-test-ruleset/main/test-rules.yml \
+          --json \
+          --output results.json \
+          src/ || true
+
+      - name: Display Results
+        run: |
+          echo "========== SAST RESULTS =========="
+          cat results.json | python3 -m json.tool
+          echo "=================================="
+
+      - name: Upload SAST Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: sast-report
+          path: results.json
+          retention-days: 7
