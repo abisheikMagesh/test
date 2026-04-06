@@ -1,4 +1,4 @@
-name: SAST Vulnerability Test
+name: SAST TOML Test
 
 on:
   push:
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  sast-scan:
+  sast-toml-test:
     runs-on: ubuntu-latest
 
     steps:
@@ -21,23 +21,27 @@ jobs:
       - name: Install Semgrep
         run: pip install semgrep
 
-      - name: Run SAST scan
+      - name: Fetch TOML ruleset
+        run: |
+          curl -o semgrep-config.toml \
+          https://raw.githubusercontent.com/abisheikMagesh/gh-sast-test-ruleset/main/semgrep-config.toml
+
+      - name: Run SAST with TOML config
         run: |
           semgrep \
-          --config https://raw.githubusercontent.com/abisheikMagesh/gh-sast-test-ruleset/main/test-rules.yml \
+          --config semgrep-config.toml \
           --json \
-          --output results.json \
+          --output results-toml.json \
           src/ || true
 
       - name: Display Results
         run: |
-          echo "========== SAST RESULTS =========="
-          cat results.json | python3 -m json.tool
-          echo "=================================="
+          echo "===== TOML RESULTS ====="
+          cat results-toml.json | python3 -m json.tool
+          echo "========================"
 
-      - name: Upload SAST Report
+      - name: Upload Report
         uses: actions/upload-artifact@v4
         with:
-          name: sast-report
-          path: results.json
-          retention-days: 7
+          name: sast-toml-report
+          path: results-toml.json
